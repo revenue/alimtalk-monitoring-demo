@@ -27,13 +27,13 @@ import StatusBadge from "../components/StatusBadge"
 import MessageDrawer from "../components/MessageDrawer"
 import {
   aggregateKpi,
+  aggregateKpiCompare,
   DEMO_NOW,
   fmtNumber,
   fmtPct,
   FUNNELS,
   generateBuckets,
   getFunnelHealth,
-  type BucketRow,
 } from "../data/mock"
 
 export const Route = createFileRoute("/")({ component: TimeMonitorPage })
@@ -65,7 +65,13 @@ function TimeMonitorPage() {
 
   const { from, to } = useMemo(() => rangeToWindow(range), [range])
   const buckets = useMemo(() => generateBuckets({ from, to, bucketMinutes: bucket }), [from, to, bucket])
+  const yesterdayBuckets = useMemo(() => {
+    const yFrom = new Date(from.getTime() - 24 * 60 * 60 * 1000)
+    const yTo = new Date(to.getTime() - 24 * 60 * 60 * 1000)
+    return generateBuckets({ from: yFrom, to: yTo, bucketMinutes: bucket })
+  }, [from, to, bucket])
   const k = useMemo(() => aggregateKpi(buckets), [buckets])
+  const cmp = useMemo(() => aggregateKpiCompare(buckets, yesterdayBuckets), [buckets, yesterdayBuckets])
 
   const peak = buckets.reduce((p, c) => (c.request > p.request ? c : p), buckets[0] ?? { startTime: "—", request: 0 })
   const worst = buckets.reduce((p, c) => (c.successRate < p.successRate ? c : p), buckets[0] ?? { startTime: "—", successRate: 100, failure: 0, unsent: 0 })
@@ -124,14 +130,14 @@ function TimeMonitorPage() {
 
         {/* KPI */}
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-8">
-          <KpiCard label="예상결과 생성" value={fmtNumber(k.generated)} Icon={Sparkles} iconColor="text-blue-500" />
-          <KpiCard label="알림톡 요청" value={fmtNumber(k.request)} Icon={Send} iconColor="text-slate-500" />
-          <KpiCard label="최종 성공" value={fmtNumber(k.success)} Icon={CheckCircle2} iconColor="text-emerald-500" />
-          <KpiCard label="실패" value={fmtNumber(k.failure)} Icon={XCircle} iconColor="text-rose-500" highlight={k.failure > 0 && k.successRate < 95} />
-          <KpiCard label="대기·발송 중" value={fmtNumber(k.pending)} Icon={PauseCircle} iconColor="text-amber-500" />
-          <KpiCard label="미발송" value={fmtNumber(k.unsent)} Icon={AlertTriangle} iconColor="text-cyan-500" />
-          <KpiCard label="최종 성공률" value={fmtPct(k.successRate)} Icon={Target} iconColor="text-emerald-500" />
-          <KpiCard label="평균 발송 지연" value={`${k.avgDelayMin}분`} Icon={Clock} iconColor="text-slate-500" />
+          <KpiCard label="예상결과 생성" value={fmtNumber(k.generated)} Icon={Sparkles} iconColor="text-blue-500" delta={cmp.delta.request} />
+          <KpiCard label="알림톡 요청" value={fmtNumber(k.request)} Icon={Send} iconColor="text-slate-500" delta={cmp.delta.request} />
+          <KpiCard label="최종 성공" value={fmtNumber(k.success)} Icon={CheckCircle2} iconColor="text-emerald-500" delta={cmp.delta.success} />
+          <KpiCard label="실패" value={fmtNumber(k.failure)} Icon={XCircle} iconColor="text-rose-500" highlight={k.failure > 0 && k.successRate < 95} delta={cmp.delta.failure} deltaPositiveIsGood={false} />
+          <KpiCard label="대기·발송 중" value={fmtNumber(k.pending)} Icon={PauseCircle} iconColor="text-amber-500" delta={cmp.delta.pending} deltaPositiveIsGood={false} />
+          <KpiCard label="미발송" value={fmtNumber(k.unsent)} Icon={AlertTriangle} iconColor="text-cyan-500" delta={cmp.delta.unsent} deltaPositiveIsGood={false} />
+          <KpiCard label="최종 성공률" value={fmtPct(k.successRate)} Icon={Target} iconColor="text-emerald-500" delta={cmp.delta.successRate} deltaUnit="pp" />
+          <KpiCard label="평균 발송 지연" value={`${k.avgDelayMin}분`} Icon={Clock} iconColor="text-slate-500" delta={cmp.delta.avgDelayMin} deltaUnit={null} deltaPositiveIsGood={false} />
         </div>
 
         {/* 차트 + 퍼널 헬스 */}

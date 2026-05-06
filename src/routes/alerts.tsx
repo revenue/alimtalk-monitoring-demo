@@ -1,13 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router"
 import { useMemo } from "react"
-import { AlertTriangle, Bell, CheckCircle2, Clock } from "lucide-react"
+import { AlertTriangle, Bell, CheckCircle2, Clock, Radio } from "lucide-react"
 import PageHeader from "../components/PageHeader"
-import { DEMO_NOW, getRecentSlackAlerts, STATUS_CODES } from "../data/mock"
+import { DEMO_NOW, getRecentSlackAlerts, getSenderProfiles, STATUS_CODES, type SenderProfile } from "../data/mock"
 
 export const Route = createFileRoute("/alerts")({ component: AlertsPage })
 
 function AlertsPage() {
   const alerts = useMemo(() => getRecentSlackAlerts(), [])
+  const senders = useMemo(() => getSenderProfiles(), [])
+  const senderIssues = senders.filter(s => s.status !== "active").length
   const last = alerts[0]
 
   const lastBatch = new Date(DEMO_NOW.getTime() - (DEMO_NOW.getMinutes() % 10) * 60 * 1000)
@@ -21,7 +23,7 @@ function AlertsPage() {
         subtitle="10분 단위 배치가 직전 10분 실패율을 평가하고, 임계값 초과 시 운영 채널에 알림을 발송합니다. 이 페이지에서 배치 헬스와 알림 이력을 함께 확인합니다."
       />
       <div className="px-6 py-5 space-y-5">
-        <section className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
+        <section className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-5">
           <Health label="마지막 배치" value={fmt(lastBatch)} hint="10분 주기" Icon={Clock} />
           <Health
             label="직전 10분 실패율"
@@ -44,6 +46,25 @@ function AlertsPage() {
             Icon={CheckCircle2}
             tone="ok"
           />
+          <Health
+            label="발신 프로파일"
+            value={senderIssues === 0 ? "전체 정상" : `${senderIssues}건 이슈`}
+            hint={senderIssues === 0 ? `${senders.length}개 활성` : "차단·한도 초과·경고"}
+            Icon={Radio}
+            tone={senderIssues === 0 ? "ok" : "error"}
+          />
+        </section>
+
+        <section className="kpi-card">
+          <div className="flex items-baseline justify-between">
+            <h2 className="text-sm font-semibold text-slate-900">발신 프로파일 헬스 (Solapi pfId)</h2>
+            <span className="text-[11px] text-slate-500">카카오 측 차단·일일 한도·경고를 즉시 감지</span>
+          </div>
+          <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
+            {senders.map(s => (
+              <SenderCard key={s.pfId} sender={s} />
+            ))}
+          </div>
         </section>
 
         <section className="kpi-card">
@@ -118,6 +139,51 @@ function AlertsPage() {
         </section>
       </div>
     </>
+  )
+}
+
+function SenderCard({ sender }: { sender: SenderProfile }) {
+  const usagePct = sender.dailyLimit === 0 ? 0 : (sender.todayUsage / sender.dailyLimit) * 100
+  const tone =
+    sender.status === "blocked" || sender.status === "limit-exceeded"
+      ? "error"
+      : sender.status === "warning"
+      ? "warn"
+      : "ok"
+  const statusLabel: Record<SenderProfile["status"], string> = {
+    "active": "정상",
+    "warning": "주의",
+    "blocked": "차단",
+    "limit-exceeded": "한도 초과",
+  }
+  const barColor = tone === "ok" ? "bg-emerald-500" : tone === "warn" ? "bg-amber-500" : "bg-rose-500"
+  const badgeCls = tone === "ok" ? "badge-ok" : tone === "warn" ? "badge-warn" : "badge-error"
+  return (
+    <div className="rounded-md border border-slate-200 bg-white p-3.5">
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <div className="text-sm font-semibold text-slate-900 truncate">{sender.name}</div>
+          <div className="mt-0.5 font-mono text-[11px] text-slate-500">{sender.pfId}</div>
+        </div>
+        <span className={`badge ${badgeCls}`}>{statusLabel[sender.status]}</span>
+      </div>
+      <div className="mt-3 flex items-baseline justify-between text-[11px] text-slate-500">
+        <span>오늘 발송</span>
+        <span className="tabular-nums text-slate-700">
+          {sender.todayUsage.toLocaleString()} / {sender.dailyLimit.toLocaleString()} ({usagePct.toFixed(0)}%)
+        </span>
+      </div>
+      <div className="mt-1 h-1.5 rounded-full bg-slate-100">
+        <div className={`h-full rounded-full ${barColor}`} style={{ width: `${Math.min(100, usagePct)}%` }} />
+      </div>
+      {sender.reason ? (
+        <div className={`mt-2 text-[11px] ${tone === "error" ? "text-rose-700" : tone === "warn" ? "text-amber-700" : "text-slate-500"}`}>
+          {sender.reason}
+        </div>
+      ) : (
+        <div className="mt-2 text-[11px] text-slate-500">최근 발송 {sender.lastSentAt.slice(11, 16)}</div>
+      )}
+    </div>
   )
 }
 

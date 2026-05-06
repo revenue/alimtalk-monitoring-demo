@@ -5,6 +5,7 @@ import {
   Filter,
   Layers,
   LayoutGrid,
+  ScrollText,
   Search,
   Settings,
   ShieldAlert,
@@ -47,6 +48,10 @@ const SECTIONS: { title: string; items: Item[] }[] = [
       { to: "/groups", label: "발송 그룹", Icon: Filter },
       { to: "/failures", label: "실패 분석", Icon: ShieldAlert },
     ],
+  },
+  {
+    title: "보안",
+    items: [{ to: "/audit", label: "감사 로그", Icon: ScrollText }],
   },
 ]
 

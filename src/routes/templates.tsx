@@ -2,30 +2,39 @@ import { createFileRoute } from "@tanstack/react-router"
 import { useMemo, useState } from "react"
 import { Download, X } from "lucide-react"
 import PageHeader from "../components/PageHeader"
-import { fmtPct, FUNNELS, getTemplates, type Template } from "../data/mock"
+import { fmtPct, FUNNELS, getTemplates, type ReviewStatus, type Template } from "../data/mock"
 
 export const Route = createFileRoute("/templates")({ component: TemplatesPage })
+
+const REVIEW_LABEL: Record<ReviewStatus, { label: string; cls: string }> = {
+  approved:  { label: "승인",   cls: "badge-ok" },
+  review:    { label: "검수중", cls: "badge-info" },
+  rejected:  { label: "반려",   cls: "badge-error" },
+  suspended: { label: "일시중지", cls: "badge-warn" },
+  expired:   { label: "만료",   cls: "badge-muted" },
+}
 
 function TemplatesPage() {
   const [funnel, setFunnel] = useState("")
   const [category, setCategory] = useState("")
-  const [active, setActive] = useState<"" | "true" | "false">("")
+  const [review, setReview] = useState<"" | ReviewStatus>("")
   const [drawer, setDrawer] = useState<Template | null>(null)
 
   const all = useMemo(() => getTemplates(), [])
   const rows = all.filter(t => {
     if (funnel && t.funnelId !== funnel) return false
     if (category && t.category !== category) return false
-    if (active === "true" && !t.active) return false
-    if (active === "false" && t.active) return false
+    if (review && t.reviewStatus !== review) return false
     return true
   })
+
+  const blocked = all.filter(t => t.reviewStatus === "rejected" || t.reviewStatus === "suspended").length
 
   return (
     <>
       <PageHeader
         title="템플릿 할당 현황"
-        subtitle="퍼널 ↔ 템플릿 매핑을 조회 전용으로 보여줍니다. 등록·수정·삭제는 Solapi 콘솔에서 진행."
+        subtitle={`퍼널 ↔ 템플릿 매핑 + 카카오 검수 상태. 발송이 즉시 중단된 템플릿(반려·일시중지) ${blocked}건. 등록·수정은 Solapi 콘솔에서 진행.`}
         right={
           <button className="btn" onClick={() => downloadCsv(rows)}>
             <Download className="h-3.5 w-3.5" /> CSV
@@ -42,10 +51,13 @@ function TemplatesPage() {
             <option value="">전체 카테고리</option>
             {["예상결과", "환급안내", "신고납부", "리마인드", "안내"].map(c => <option key={c} value={c}>{c}</option>)}
           </select>
-          <select className="rounded-md border border-slate-300 bg-white px-2 py-1.5" value={active} onChange={e => setActive(e.target.value as "" | "true" | "false")}>
-            <option value="">전체 상태</option>
-            <option value="true">활성</option>
-            <option value="false">비활성</option>
+          <select className="rounded-md border border-slate-300 bg-white px-2 py-1.5" value={review} onChange={e => setReview(e.target.value as "" | ReviewStatus)}>
+            <option value="">전체 검수 상태</option>
+            <option value="approved">승인</option>
+            <option value="review">검수중</option>
+            <option value="rejected">반려</option>
+            <option value="suspended">일시중지</option>
+            <option value="expired">만료</option>
           </select>
           <div className="text-right text-slate-500 self-center">매칭 {rows.length}건</div>
         </div>
@@ -56,9 +68,9 @@ function TemplatesPage() {
               <tr>
                 <th className="px-4 py-2.5">퍼널</th>
                 <th className="px-4 py-2.5">템플릿 코드</th>
-                <th className="px-4 py-2.5">이름</th>
                 <th className="px-4 py-2.5">카테고리</th>
-                <th className="px-4 py-2.5">상태</th>
+                <th className="px-4 py-2.5">검수 상태</th>
+                <th className="px-4 py-2.5">반려 / 일시중지 사유</th>
                 <th className="px-4 py-2.5">최근 사용</th>
                 <th className="px-4 py-2.5 text-right">7일 성공률</th>
               </tr>
@@ -66,13 +78,21 @@ function TemplatesPage() {
             <tbody className="divide-y divide-slate-200 text-slate-700">
               {rows.map(t => {
                 const f = FUNNELS.find(x => x.id === t.funnelId)!
+                const review = REVIEW_LABEL[t.reviewStatus]
+                const blocked = t.reviewStatus === "rejected" || t.reviewStatus === "suspended"
                 return (
-                  <tr key={t.code} onClick={() => setDrawer(t)} className="cursor-pointer hover:bg-slate-100">
+                  <tr
+                    key={t.code}
+                    onClick={() => setDrawer(t)}
+                    className={`cursor-pointer hover:bg-slate-100 ${blocked ? "bg-rose-50" : ""}`}
+                  >
                     <td className="px-4 py-2.5">{f.name}</td>
                     <td className="px-4 py-2.5 font-mono text-slate-800">{t.code}</td>
-                    <td className="px-4 py-2.5">{t.name}</td>
                     <td className="px-4 py-2.5"><span className="badge badge-info">{t.category}</span></td>
-                    <td className="px-4 py-2.5">{t.active ? <span className="badge badge-ok">활성</span> : <span className="badge badge-muted">비활성</span>}</td>
+                    <td className="px-4 py-2.5"><span className={`badge ${review.cls}`}>{review.label}</span></td>
+                    <td className={`px-4 py-2.5 ${blocked ? "text-rose-700" : "text-slate-500"}`}>
+                      {t.rejectReason ?? "—"}
+                    </td>
                     <td className="px-4 py-2.5 tabular-nums text-slate-500">{t.lastUsedAt}</td>
                     <td className="px-4 py-2.5 text-right tabular-nums">{fmtPct(t.successRate7d, 1)}</td>
                   </tr>
@@ -113,8 +133,11 @@ function Drawer({ template, onClose }: { template: Template; onClose: () => void
 }
 
 function downloadCsv(rows: Template[]) {
-  const head = ["funnelId","code","name","category","active","lastUsedAt","successRate7d"]
-  const csv = [head.join(","), ...rows.map(r => [r.funnelId, r.code, r.name, r.category, r.active, r.lastUsedAt, r.successRate7d].join(","))].join("\n")
+  const head = ["funnelId","code","name","category","reviewStatus","rejectReason","reviewedAt","lastUsedAt","successRate7d"]
+  const csv = [
+    head.join(","),
+    ...rows.map(r => [r.funnelId, r.code, r.name, r.category, r.reviewStatus, `"${(r.rejectReason ?? "").replaceAll("\"", "\"\"")}"`, r.reviewedAt, r.lastUsedAt, r.successRate7d].join(",")),
+  ].join("\n")
   const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }))
   const a = document.createElement("a"); a.href = url; a.download = "templates.csv"; a.click(); URL.revokeObjectURL(url)
 }

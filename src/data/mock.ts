@@ -13,6 +13,8 @@ export interface Funnel {
   ownerSlackId: string
 }
 
+export type ReviewStatus = "approved" | "review" | "rejected" | "suspended" | "expired"
+
 export interface Template {
   code: string
   name: string
@@ -23,6 +25,29 @@ export interface Template {
   successRate7d: number
   preview: string
   variables: string[]
+  reviewStatus: ReviewStatus
+  rejectReason?: string
+  reviewedAt: string
+}
+
+export interface SenderProfile {
+  pfId: string
+  name: string
+  status: "active" | "warning" | "blocked" | "limit-exceeded"
+  dailyLimit: number
+  todayUsage: number
+  lastSentAt: string
+  reason?: string
+}
+
+export interface AuditLog {
+  id: string
+  at: string
+  actor: { id: string; name: string; role: string }
+  action: "search.message" | "view.message" | "view.full_phone" | "export.csv" | "view.template"
+  target: string
+  ip: string
+  userAgent: string
 }
 
 export interface Message {
@@ -79,19 +104,30 @@ export const FUNNELS: Funnel[] = [
   { id: "f-nopay",    name: "미신청 납부 안내",                category: "신고납부", templateCode: "TPL_NOPAY",    threshold: { failureRate: 10, minVolume: 100 }, slackChannel: "#알림톡-운영", ownerSlackId: "U_OPS01" },
 ]
 
-export const STATUS_CODES: Record<string, { kind: StatusKind; label: string }> = {
+export type FailureCategory = "policy" | "infra" | "user" | "content" | "unknown"
+
+export const STATUS_CODES: Record<
+  string,
+  { kind: StatusKind; label: string; category?: FailureCategory; help?: string }
+> = {
   "4000": { kind: "success", label: "최종 성공" },
   "2000": { kind: "pending", label: "발송 대기" },
   "3000": { kind: "pending", label: "발송 중" },
-  "1042": { kind: "failure", label: "템플릿 불일치" },
-  "1061": { kind: "failure", label: "중복 수신번호" },
-  "2230": { kind: "failure", label: "080 수신거부" },
-  "3010": { kind: "failure", label: "단말 미수신" },
-  "3118": { kind: "failure", label: "메시지 서비스사 처리 실패" },
-  "9999": { kind: "failure", label: "알 수 없는 오류" },
+  "1023": { kind: "failure", label: "잔액 부족",         category: "policy",  help: "결제·충전 후 자동 재시도. 운영팀 즉시 인지 필요." },
+  "1042": { kind: "failure", label: "템플릿 불일치",      category: "content", help: "본문이 등록된 템플릿과 다름. 변수명 / 본문 검증." },
+  "1051": { kind: "failure", label: "일일 발송 한도 초과", category: "policy",  help: "카카오 정책 한도. 발송 분산 또는 한도 상향 협의." },
+  "1061": { kind: "failure", label: "중복 수신번호",      category: "user",    help: "동일 번호 중복 요청. 수신자 리스트 정제." },
+  "2010": { kind: "failure", label: "서버 오류",          category: "infra",   help: "Solapi 서버 일시 오류. 자동 재시도 정책 확인." },
+  "2070": { kind: "failure", label: "변수 치환 실패",     category: "content", help: "필수 변수 누락 또는 형식 불일치." },
+  "2230": { kind: "failure", label: "080 수신거부",       category: "user",    help: "수신거부자. 발송 대상에서 자동 제외 필요." },
+  "2240": { kind: "failure", label: "폐쇄형 채널 미수신자", category: "user",    help: "친구톡 비대상. 알림톡으로만 발송." },
+  "3010": { kind: "failure", label: "단말 미수신",        category: "user",    help: "단말 차단·전원 OFF·통신사 이슈 가능성." },
+  "3050": { kind: "failure", label: "발신 프로파일 차단",  category: "policy",  help: "pfId 가 카카오 측에서 차단/정지. 즉시 대응 필요." },
+  "3118": { kind: "failure", label: "메시지 서비스사 처리 실패", category: "infra", help: "통신사·카카오 일시 장애. 재시도 검토." },
+  "9999": { kind: "failure", label: "알 수 없는 오류",    category: "unknown", help: "분류되지 않음. raw payload 로 원인 추적." },
 }
 
-const FAILURE_CODES = ["1042", "1061", "2230", "3010", "3118", "9999"]
+const FAILURE_CODES = ["1023", "1042", "1051", "1061", "2010", "2070", "2230", "2240", "3010", "3050", "3118", "9999"]
 const PENDING_CODES = ["2000", "3000"]
 
 // 결정적 PRNG (mulberry32)
@@ -227,18 +263,114 @@ export function generateMessages(opts: {
   return out.sort((a, b) => (a.dateCreated < b.dateCreated ? 1 : -1))
 }
 
+const REVIEW_STATUS_CYCLE: { status: ReviewStatus; reason?: string }[] = [
+  { status: "approved" },
+  { status: "approved" },
+  { status: "approved" },
+  { status: "approved" },
+  { status: "review" },
+  { status: "rejected", reason: "광고성 표현 의심 (할인·쿠폰 표현 제거 요망)" },
+  { status: "approved" },
+  { status: "suspended", reason: "최근 7일 실패율 임계치 초과로 일시중지" },
+  { status: "approved" },
+]
+
 export function getTemplates(): Template[] {
-  return FUNNELS.map((f, i) => ({
-    code: f.templateCode,
-    name: f.name.replace("·", " · "),
-    category: f.category,
-    funnelId: f.id,
-    active: true,
-    lastUsedAt: fmtTime(new Date(DEMO_NOW.getTime() - i * 12 * 60 * 1000)),
-    successRate7d: 96 + (i % 4) * 0.7,
-    preview: `안녕하세요, ${f.name} 템플릿입니다. 변수 #{userName} 님의 요청이 처리되었습니다.`,
-    variables: ["userName", "amount", "deadline"],
-  }))
+  return FUNNELS.map((f, i) => {
+    const cyc = REVIEW_STATUS_CYCLE[i % REVIEW_STATUS_CYCLE.length]
+    return {
+      code: f.templateCode,
+      name: f.name.replace("·", " · "),
+      category: f.category,
+      funnelId: f.id,
+      active: cyc.status === "approved",
+      lastUsedAt: fmtTime(new Date(DEMO_NOW.getTime() - i * 12 * 60 * 1000)),
+      successRate7d: 96 + (i % 4) * 0.7,
+      preview: `안녕하세요, ${f.name} 템플릿입니다. 변수 #{userName} 님의 요청이 처리되었습니다.`,
+      variables: ["userName", "amount", "deadline"],
+      reviewStatus: cyc.status,
+      rejectReason: cyc.reason,
+      reviewedAt: fmtTime(new Date(DEMO_NOW.getTime() - (i * 24 + 4) * 60 * 60 * 1000)),
+    }
+  })
+}
+
+export function getSenderProfiles(): SenderProfile[] {
+  return [
+    { pfId: "PF_SAVETAX_MAIN",   name: "SaveTax 공식 채널",       status: "active",          dailyLimit: 200000, todayUsage: 41320, lastSentAt: fmtTime(new Date(DEMO_NOW.getTime() - 12 * 1000)) },
+    { pfId: "PF_SAVETAX_OPS",    name: "SaveTax 운영 알림",       status: "warning",         dailyLimit: 50000,  todayUsage: 39120, lastSentAt: fmtTime(new Date(DEMO_NOW.getTime() - 95 * 1000)), reason: "오늘 발송량 78% 도달 — 한도 임박" },
+    { pfId: "PF_SAVETAX_PROMO",  name: "SaveTax 마케팅",         status: "limit-exceeded",  dailyLimit: 30000,  todayUsage: 30000, lastSentAt: fmtTime(new Date(DEMO_NOW.getTime() - 2 * 60 * 60 * 1000)), reason: "일일 한도 100% 도달 — 발송 차단" },
+    { pfId: "PF_SAVETAX_LEGACY", name: "SaveTax 구버전",          status: "blocked",         dailyLimit: 10000,  todayUsage: 0,     lastSentAt: fmtTime(new Date(DEMO_NOW.getTime() - 26 * 60 * 60 * 1000)), reason: "카카오 측 차단 (statusCode 3050)" },
+  ]
+}
+
+const AUDIT_ACTORS = [
+  { id: "U_OPS01", name: "김운영", role: "운영팀" },
+  { id: "U_OPS02", name: "이대응", role: "운영팀" },
+  { id: "U_CS01",  name: "박CS",  role: "CS" },
+  { id: "U_DEV01", name: "최개발", role: "개발팀" },
+  { id: "U_PM01",  name: "정마케팅", role: "마케팅 PM" },
+]
+
+const AUDIT_ACTIONS: AuditLog["action"][] = [
+  "search.message", "view.message", "view.full_phone", "export.csv", "view.template",
+]
+
+const ACTION_LABEL: Record<AuditLog["action"], string> = {
+  "search.message":  "메시지 검색",
+  "view.message":    "메시지 상세 조회",
+  "view.full_phone": "수신번호 풀번호 조회",
+  "export.csv":      "CSV 다운로드",
+  "view.template":   "템플릿 상세 조회",
+}
+
+export function actionLabel(a: AuditLog["action"]) {
+  return ACTION_LABEL[a]
+}
+
+export function generateAuditLogs(count = 80): AuditLog[] {
+  const out: AuditLog[] = []
+  for (let i = 0; i < count; i++) {
+    const r = rng(i * 31 + 7)
+    const at = new Date(DEMO_NOW.getTime() - i * 7 * 60 * 1000 - Math.floor(r() * 3 * 60 * 1000))
+    const actor = AUDIT_ACTORS[Math.floor(r() * AUDIT_ACTORS.length)]
+    const action = AUDIT_ACTIONS[Math.floor(r() * AUDIT_ACTIONS.length)]
+    let target = ""
+    if (action === "search.message")  target = `q="${["실패", "PF_SAVETAX_MAIN", "010-****-1234", "TPL_JJH_EST"][Math.floor(r() * 4)]}"`
+    else if (action === "view.message")    target = `MSG${(at.getTime() + i).toString(36).toUpperCase().slice(-10)}`
+    else if (action === "view.full_phone") target = `010-${(1000 + Math.floor(r() * 9000))}-${(1000 + Math.floor(r() * 9000))}`
+    else if (action === "export.csv")      target = ["messages.csv", "groups.csv", "templates.csv"][Math.floor(r() * 3)]
+    else                                   target = FUNNELS[Math.floor(r() * FUNNELS.length)].templateCode
+    out.push({
+      id: `AUD-${i}`,
+      at: fmtTime(at),
+      actor,
+      action,
+      target,
+      ip: `10.0.${Math.floor(r() * 255)}.${Math.floor(r() * 255)}`,
+      userAgent: r() > 0.3 ? "Chrome/126 Mac" : "Safari/17 Mac",
+    })
+  }
+  return out
+}
+
+export function aggregateKpiCompare(today: BucketRow[], yesterday: BucketRow[]) {
+  const k = aggregateKpi(today)
+  const y = aggregateKpi(yesterday)
+  const pct = (a: number, b: number) => (b === 0 ? 0 : ((a - b) / b) * 100)
+  return {
+    today: k,
+    yesterday: y,
+    delta: {
+      request:     pct(k.request, y.request),
+      success:     pct(k.success, y.success),
+      failure:     pct(k.failure, y.failure),
+      pending:     pct(k.pending, y.pending),
+      unsent:      pct(k.unsent, y.unsent),
+      successRate: k.successRate - y.successRate,
+      avgDelayMin: k.avgDelayMin - y.avgDelayMin,
+    },
+  }
 }
 
 export function getFunnelHealth(funnelId: string, buckets: BucketRow[]) {
