@@ -13,15 +13,25 @@ import {
   type Funnel,
 } from "../data/mock"
 
+const FUNNEL_CATEGORIES = ["all", "예상결과", "환급안내", "신고납부", "리마인드", "안내"] as const
+type CategoryKey = (typeof FUNNEL_CATEGORIES)[number]
+
 export const Route = createFileRoute("/funnels")({
   component: FunnelsPage,
-  validateSearch: (s: Record<string, unknown>) => ({ id: typeof s.id === "string" ? s.id : undefined }),
+  validateSearch: (s: Record<string, unknown>): { id?: string; category?: CategoryKey } => ({
+    id: typeof s.id === "string" ? s.id : undefined,
+    category: FUNNEL_CATEGORIES.includes(s.category as CategoryKey)
+      ? (s.category as CategoryKey)
+      : undefined,
+  }),
 })
 
 function FunnelsPage() {
-  const { id } = Route.useSearch()
-  const [category, setCategory] = useState<"all" | Funnel["category"]>("all")
+  const { id, category: catSearch } = Route.useSearch()
   const navigate = useNavigate()
+  const category: "all" | Funnel["category"] = (catSearch ?? "all") as "all" | Funnel["category"]
+  const setCategory = (c: "all" | Funnel["category"]) =>
+    navigate({ to: "/funnels", search: { id, category: c === "all" ? undefined : c }, replace: true })
 
   const to = DEMO_NOW
   const from = new Date(to.getTime() - 60 * 60 * 1000)

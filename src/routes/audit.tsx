@@ -8,12 +8,41 @@ import {
   type AuditLog,
 } from "../data/mock"
 
-export const Route = createFileRoute("/audit")({ component: AuditPage })
+const AUDIT_ACTIONS_LIST = [
+  "search.message",
+  "view.message",
+  "view.full_phone",
+  "export.csv",
+  "view.template",
+] as const satisfies readonly AuditLog["action"][]
+
+interface AuditSearch {
+  actor?: string
+  action?: AuditLog["action"]
+  q?: string
+}
+
+export const Route = createFileRoute("/audit")({
+  component: AuditPage,
+  validateSearch: (s: Record<string, unknown>): AuditSearch => ({
+    actor: typeof s.actor === "string" ? s.actor : undefined,
+    action: AUDIT_ACTIONS_LIST.includes(s.action as AuditLog["action"])
+      ? (s.action as AuditLog["action"])
+      : undefined,
+    q: typeof s.q === "string" ? s.q : undefined,
+  }),
+})
 
 function AuditPage() {
-  const [actor, setActor] = useState("")
-  const [action, setAction] = useState<"" | AuditLog["action"]>("")
-  const [q, setQ] = useState("")
+  const search = Route.useSearch()
+  const navigate = Route.useNavigate()
+  const actor: string = search.actor ?? ""
+  const action: "" | AuditLog["action"] = search.action ?? ""
+  const q: string = search.q ?? ""
+  const setActor = (v: string) => navigate({ search: prev => ({ ...prev, actor: v || undefined }), replace: true })
+  const setAction = (v: "" | AuditLog["action"]) =>
+    navigate({ search: prev => ({ ...prev, action: v || undefined }), replace: true })
+  const setQ = (v: string) => navigate({ search: prev => ({ ...prev, q: v || undefined }), replace: true })
 
   const all = useMemo(() => generateAuditLogs(120), [])
   const rows = all.filter(l => {

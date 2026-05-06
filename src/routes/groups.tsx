@@ -6,9 +6,26 @@ import StatusBadge from "../components/StatusBadge"
 import MessageDrawer from "../components/MessageDrawer"
 import { DEMO_NOW, fmtPct, generateGroups, type GroupSummary } from "../data/mock"
 
-export const Route = createFileRoute("/groups")({ component: GroupsPage })
-
 type RangeKey = "1h" | "today" | "24h"
+type HealthFilter = "all" | "ok" | "warn" | "error"
+
+const RANGES: RangeKey[] = ["1h", "today", "24h"]
+const HEALTHS: HealthFilter[] = ["all", "ok", "warn", "error"]
+
+interface Search {
+  range?: RangeKey
+  health?: HealthFilter
+  q?: string
+}
+
+export const Route = createFileRoute("/groups")({
+  component: GroupsPage,
+  validateSearch: (s: Record<string, unknown>): Search => ({
+    range: RANGES.includes(s.range as RangeKey) ? (s.range as RangeKey) : undefined,
+    health: HEALTHS.includes(s.health as HealthFilter) ? (s.health as HealthFilter) : undefined,
+    q: typeof s.q === "string" ? s.q : undefined,
+  }),
+})
 
 function rangeWindow(k: RangeKey) {
   const to = DEMO_NOW
@@ -20,9 +37,14 @@ function rangeWindow(k: RangeKey) {
 }
 
 function GroupsPage() {
-  const [range, setRange] = useState<RangeKey>("24h")
-  const [healthFilter, setHealthFilter] = useState<"all" | "ok" | "warn" | "error">("all")
-  const [q, setQ] = useState("")
+  const search = Route.useSearch()
+  const navigate = Route.useNavigate()
+  const range: RangeKey = search.range ?? "24h"
+  const healthFilter: HealthFilter = search.health ?? "all"
+  const q: string = search.q ?? ""
+  const setRange = (r: RangeKey) => navigate({ search: prev => ({ ...prev, range: r }), replace: true })
+  const setHealthFilter = (h: HealthFilter) => navigate({ search: prev => ({ ...prev, health: h }), replace: true })
+  const setQ = (v: string) => navigate({ search: prev => ({ ...prev, q: v || undefined }), replace: true })
   const [drawer, setDrawer] = useState<GroupSummary | null>(null)
 
   const { from, to } = useMemo(() => rangeWindow(range), [range])
@@ -78,7 +100,7 @@ function GroupsPage() {
           <select
             className="rounded-md border border-slate-300 bg-white px-2 py-1.5"
             value={healthFilter}
-            onChange={e => setHealthFilter(e.target.value as typeof healthFilter)}
+            onChange={e => setHealthFilter(e.target.value as HealthFilter)}
           >
             <option value="all">전체 상태</option>
             <option value="ok">정상</option>

@@ -11,14 +11,46 @@ import {
   type StatusKind,
 } from "../data/mock"
 
-export const Route = createFileRoute("/messages")({ component: MessagesPage })
+type Tab = "messages" | "slack"
+const TABS: Tab[] = ["messages", "slack"]
+const STATUS_KINDS = ["success", "failure", "pending"] as const
+
+interface MessagesSearch {
+  tab?: Tab
+  status?: StatusKind
+  code?: string
+  q?: string
+  phone?: string
+}
+
+export const Route = createFileRoute("/messages")({
+  component: MessagesPage,
+  validateSearch: (s: Record<string, unknown>): MessagesSearch => ({
+    tab: TABS.includes(s.tab as Tab) ? (s.tab as Tab) : undefined,
+    status: STATUS_KINDS.includes(s.status as (typeof STATUS_KINDS)[number])
+      ? (s.status as StatusKind)
+      : undefined,
+    code: typeof s.code === "string" ? s.code : undefined,
+    q: typeof s.q === "string" ? s.q : undefined,
+    phone: typeof s.phone === "string" ? s.phone : undefined,
+  }),
+})
 
 function MessagesPage() {
-  const [tab, setTab] = useState<"messages" | "slack">("messages")
-  const [statusKind, setStatusKind] = useState<"" | StatusKind>("")
-  const [code, setCode] = useState("")
-  const [idQ, setIdQ] = useState("")
-  const [phone, setPhone] = useState("")
+  const search = Route.useSearch()
+  const navigate = Route.useNavigate()
+  const tab: Tab = search.tab ?? "messages"
+  const statusKind: "" | StatusKind = search.status ?? ""
+  const code: string = search.code ?? ""
+  const idQ: string = search.q ?? ""
+  const phone: string = search.phone ?? ""
+
+  const setTab = (t: Tab) => navigate({ search: prev => ({ ...prev, tab: t }), replace: true })
+  const setStatusKind = (s: "" | StatusKind) =>
+    navigate({ search: prev => ({ ...prev, status: s || undefined }), replace: true })
+  const setCode = (v: string) => navigate({ search: prev => ({ ...prev, code: v || undefined }), replace: true })
+  const setIdQ = (v: string) => navigate({ search: prev => ({ ...prev, q: v || undefined }), replace: true })
+  const setPhone = (v: string) => navigate({ search: prev => ({ ...prev, phone: v || undefined }), replace: true })
 
   const all = useMemo(() => {
     const to = DEMO_NOW

@@ -36,10 +36,19 @@ import {
   getFunnelHealth,
 } from "../data/mock"
 
-export const Route = createFileRoute("/")({ component: TimeMonitorPage })
-
 type RangeKey = "30m" | "1h" | "today"
 type BucketKey = 10 | 30 | 60
+
+const RANGES: RangeKey[] = ["30m", "1h", "today"]
+const BUCKETS: BucketKey[] = [10, 30, 60]
+
+export const Route = createFileRoute("/")({
+  component: TimeMonitorPage,
+  validateSearch: (s: Record<string, unknown>): { range?: RangeKey; bucket?: BucketKey } => ({
+    range: RANGES.includes(s.range as RangeKey) ? (s.range as RangeKey) : undefined,
+    bucket: BUCKETS.includes(Number(s.bucket) as BucketKey) ? (Number(s.bucket) as BucketKey) : undefined,
+  }),
+})
 
 function rangeToWindow(key: RangeKey): { from: Date; to: Date } {
   const to = DEMO_NOW
@@ -59,8 +68,12 @@ function fmtWindow(from: Date, to: Date) {
 }
 
 function TimeMonitorPage() {
-  const [range, setRange] = useState<RangeKey>("1h")
-  const [bucket, setBucket] = useState<BucketKey>(10)
+  const search = Route.useSearch()
+  const navigate = Route.useNavigate()
+  const range: RangeKey = search.range ?? "1h"
+  const bucket: BucketKey = search.bucket ?? 10
+  const setRange = (r: RangeKey) => navigate({ search: prev => ({ ...prev, range: r }), replace: true })
+  const setBucket = (b: BucketKey) => navigate({ search: prev => ({ ...prev, bucket: b }), replace: true })
   const [drawerWindow, setDrawerWindow] = useState<{ from: Date; to: Date; title: string } | null>(null)
 
   const { from, to } = useMemo(() => rangeToWindow(range), [range])

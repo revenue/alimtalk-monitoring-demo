@@ -4,7 +4,23 @@ import { Download, X } from "lucide-react"
 import PageHeader from "../components/PageHeader"
 import { fmtPct, FUNNELS, getTemplates, type ReviewStatus, type Template } from "../data/mock"
 
-export const Route = createFileRoute("/templates")({ component: TemplatesPage })
+const REVIEW_OPTIONS: ReviewStatus[] = ["approved", "review", "rejected", "suspended", "expired"]
+const CATEGORY_OPTIONS = ["예상결과", "환급안내", "신고납부", "리마인드", "안내"] as const
+
+interface TemplatesSearch {
+  funnel?: string
+  category?: string
+  review?: ReviewStatus
+}
+
+export const Route = createFileRoute("/templates")({
+  component: TemplatesPage,
+  validateSearch: (s: Record<string, unknown>): TemplatesSearch => ({
+    funnel: typeof s.funnel === "string" ? s.funnel : undefined,
+    category: typeof s.category === "string" ? s.category : undefined,
+    review: REVIEW_OPTIONS.includes(s.review as ReviewStatus) ? (s.review as ReviewStatus) : undefined,
+  }),
+})
 
 const REVIEW_LABEL: Record<ReviewStatus, { label: string; cls: string }> = {
   approved:  { label: "승인",   cls: "badge-ok" },
@@ -15,9 +31,16 @@ const REVIEW_LABEL: Record<ReviewStatus, { label: string; cls: string }> = {
 }
 
 function TemplatesPage() {
-  const [funnel, setFunnel] = useState("")
-  const [category, setCategory] = useState("")
-  const [review, setReview] = useState<"" | ReviewStatus>("")
+  const search = Route.useSearch()
+  const navigate = Route.useNavigate()
+  const funnel: string = search.funnel ?? ""
+  const category: string = search.category ?? ""
+  const review: "" | ReviewStatus = search.review ?? ""
+  const setFunnel = (v: string) => navigate({ search: prev => ({ ...prev, funnel: v || undefined }), replace: true })
+  const setCategory = (v: string) =>
+    navigate({ search: prev => ({ ...prev, category: v || undefined }), replace: true })
+  const setReview = (v: "" | ReviewStatus) =>
+    navigate({ search: prev => ({ ...prev, review: v || undefined }), replace: true })
   const [drawer, setDrawer] = useState<Template | null>(null)
 
   const all = useMemo(() => getTemplates(), [])

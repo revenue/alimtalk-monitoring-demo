@@ -14,9 +14,15 @@ import {
 import PageHeader from "../components/PageHeader"
 import { DEMO_NOW, fmtPct, getFailureAnalysis, STATUS_CODES } from "../data/mock"
 
-export const Route = createFileRoute("/failures")({ component: FailuresPage })
-
 type RangeKey = "1h" | "today" | "24h"
+const RANGES: RangeKey[] = ["1h", "today", "24h"]
+
+export const Route = createFileRoute("/failures")({
+  component: FailuresPage,
+  validateSearch: (s: Record<string, unknown>): { range?: RangeKey } => ({
+    range: RANGES.includes(s.range as RangeKey) ? (s.range as RangeKey) : undefined,
+  }),
+})
 
 function rangeWindow(k: RangeKey) {
   const to = DEMO_NOW
@@ -37,7 +43,10 @@ const CODE_COLORS: Record<string, string> = {
 }
 
 function FailuresPage() {
-  const [range, setRange] = useState<RangeKey>("today")
+  const search = Route.useSearch()
+  const navigate = Route.useNavigate()
+  const range: RangeKey = search.range ?? "today"
+  const setRange = (r: RangeKey) => navigate({ search: prev => ({ ...prev, range: r }), replace: true })
   const { from, to } = useMemo(() => rangeWindow(range), [range])
   const a = useMemo(() => getFailureAnalysis({ from, to, count: 800 }), [from, to])
 
