@@ -1,0 +1,53 @@
+@import "tailwindcss";
+
+@layer base {
+  html, body {
+    background: #020617;
+    color: #e2e8f0;
+    font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo",
+      "Segoe UI", "Noto Sans KR", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  * {
+    box-sizing: border-box;
+  }
+}
+
+@theme {
+  --color-bg-base: #020617;
+  --color-bg-panel: #0f172a;
+  --color-bg-card: #111827;
+  --color-bg-card-hover: #1e293b;
+  --color-border-soft: #1e293b;
+  --color-border: #334155;
+  --color-fg: #e2e8f0;
+  --color-fg-soft: #94a3b8;
+  --color-fg-muted: #64748b;
+  --color-status-ok: #22c55e;
+  --color-status-warn: #eab308;
+  --color-status-error: #ef4444;
+  --color-status-pending: #06b6d4;
+}
+
+.kpi-card {
+  @apply rounded-lg border border-slate-800 bg-slate-900/50 p-4;
+}
+
+.btn {
+  @apply inline-flex items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium
+    border border-slate-700 bg-slate-800/60 text-slate-200 hover:bg-slate-700/60 transition-colors
+    cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed;
+}
+.btn-active {
+  @apply bg-blue-600 border-blue-500 text-white hover:bg-blue-500;
+}
+
+.badge {
+  @apply inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium;
+}
+.badge-ok    { @apply bg-emerald-500/15 text-emerald-300; }
+.badge-warn  { @apply bg-amber-500/15 text-amber-300; }
+.badge-error { @apply bg-rose-500/15 text-rose-300; }
+.badge-info  { @apply bg-cyan-500/15 text-cyan-300; }
+.badge-muted { @apply bg-slate-700/40 text-slate-300; }
