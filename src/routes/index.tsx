@@ -85,12 +85,12 @@ function TimeMonitorPage() {
         title="시간 단위 관제"
         subtitle="상단 헤더의 시간 토글(최근 30분 / 최근 1시간 / 오늘)에서 고른 구간 안에서, 알림톡이 정상 발송되고 있는지 분 단위로 확인합니다. 아래 모든 카드와 차트가 같은 구간 기준입니다."
         right={
-          <div className="flex items-center gap-1 rounded-md border border-slate-700 bg-slate-800/40 p-0.5">
+          <div className="flex items-center gap-1 rounded-md border border-slate-300 bg-slate-100 p-0.5">
             {(["30m", "1h", "today"] as RangeKey[]).map(k => (
               <button
                 key={k}
                 onClick={() => setRange(k)}
-                className={`rounded px-2 py-1 text-xs ${range === k ? "bg-blue-600 text-white" : "text-slate-300 hover:bg-slate-700/40"}`}
+                className={`rounded px-2 py-1 text-xs ${range === k ? "bg-blue-600 text-white" : "text-slate-700 hover:bg-slate-200"}`}
               >
                 {k === "30m" ? "최근 30분" : k === "1h" ? "최근 1시간" : "오늘"}
               </button>
@@ -102,12 +102,12 @@ function TimeMonitorPage() {
       <div className="px-6 py-5">
         {/* 필터 영역 */}
         <div className="mb-4 flex flex-wrap items-center gap-3 text-xs">
-          <span className="rounded-md border border-slate-700 bg-slate-800/60 px-2.5 py-1 text-slate-300">
+          <span className="rounded-md border border-slate-300 bg-slate-100 px-2.5 py-1 text-slate-700">
             기준 구간 · {range === "30m" ? "최근 30분" : range === "1h" ? "최근 1시간" : "오늘"}
           </span>
-          <span className="text-slate-400 tabular-nums">{fmtWindow(from, to)}</span>
+          <span className="text-slate-500 tabular-nums">{fmtWindow(from, to)}</span>
           <span className="text-slate-500">·</span>
-          <span className="text-slate-400">아래 차트/표는 이 구간을 {bucket}분 간격으로 쪼개서 보여줍니다</span>
+          <span className="text-slate-500">아래 차트/표는 이 구간을 {bucket}분 간격으로 쪼개서 보여줍니다</span>
           <div className="ml-auto flex items-center gap-1">
             <span className="text-slate-500 mr-2">표시 단위</span>
             {[10, 30, 60].map(b => (
@@ -124,14 +124,14 @@ function TimeMonitorPage() {
 
         {/* KPI */}
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-8">
-          <KpiCard label="예상결과 생성" value={fmtNumber(k.generated)} Icon={Sparkles} iconColor="text-blue-400" />
-          <KpiCard label="알림톡 요청" value={fmtNumber(k.request)} Icon={Send} iconColor="text-slate-400" />
-          <KpiCard label="최종 성공" value={fmtNumber(k.success)} Icon={CheckCircle2} iconColor="text-emerald-400" />
-          <KpiCard label="실패" value={fmtNumber(k.failure)} Icon={XCircle} iconColor="text-rose-400" highlight={k.failure > 0 && k.successRate < 95} />
-          <KpiCard label="대기·발송 중" value={fmtNumber(k.pending)} Icon={PauseCircle} iconColor="text-amber-400" />
-          <KpiCard label="미발송" value={fmtNumber(k.unsent)} Icon={AlertTriangle} iconColor="text-cyan-400" />
-          <KpiCard label="최종 성공률" value={fmtPct(k.successRate)} Icon={Target} iconColor="text-emerald-400" />
-          <KpiCard label="평균 발송 지연" value={`${k.avgDelayMin}분`} Icon={Clock} iconColor="text-slate-400" />
+          <KpiCard label="예상결과 생성" value={fmtNumber(k.generated)} Icon={Sparkles} iconColor="text-blue-500" />
+          <KpiCard label="알림톡 요청" value={fmtNumber(k.request)} Icon={Send} iconColor="text-slate-500" />
+          <KpiCard label="최종 성공" value={fmtNumber(k.success)} Icon={CheckCircle2} iconColor="text-emerald-500" />
+          <KpiCard label="실패" value={fmtNumber(k.failure)} Icon={XCircle} iconColor="text-rose-500" highlight={k.failure > 0 && k.successRate < 95} />
+          <KpiCard label="대기·발송 중" value={fmtNumber(k.pending)} Icon={PauseCircle} iconColor="text-amber-500" />
+          <KpiCard label="미발송" value={fmtNumber(k.unsent)} Icon={AlertTriangle} iconColor="text-cyan-500" />
+          <KpiCard label="최종 성공률" value={fmtPct(k.successRate)} Icon={Target} iconColor="text-emerald-500" />
+          <KpiCard label="평균 발송 지연" value={`${k.avgDelayMin}분`} Icon={Clock} iconColor="text-slate-500" />
         </div>
 
         {/* 차트 + 퍼널 헬스 */}
@@ -139,8 +139,8 @@ function TimeMonitorPage() {
           <section className="kpi-card">
             <div className="flex items-baseline justify-between">
               <div>
-                <h2 className="text-sm font-semibold text-white">시간대별 발송 현황</h2>
-                <p className="mt-0.5 text-[11px] text-slate-400">
+                <h2 className="text-sm font-semibold text-slate-900">시간대별 발송 현황</h2>
+                <p className="mt-0.5 text-[11px] text-slate-500">
                   위 KPI 와 같은 구간을 {bucket}분씩 쪼개서, 어느 시점에 실패·미발송이 몰렸는지 확인
                 </p>
               </div>
@@ -148,12 +148,12 @@ function TimeMonitorPage() {
             <div className="mt-3 h-[280px]">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={buckets} margin={{ top: 8, right: 16, bottom: 0, left: -12 }}>
-                  <CartesianGrid stroke="#1e293b" vertical={false} />
-                  <XAxis dataKey="startTime" stroke="#475569" fontSize={11} />
-                  <YAxis stroke="#475569" fontSize={11} />
+                  <CartesianGrid stroke="#e2e8f0" vertical={false} />
+                  <XAxis dataKey="startTime" stroke="#64748b" fontSize={11} />
+                  <YAxis stroke="#64748b" fontSize={11} />
                   <Tooltip
-                    contentStyle={{ background: "#0f172a", border: "1px solid #334155", fontSize: 12, borderRadius: 6 }}
-                    labelStyle={{ color: "#cbd5e1" }}
+                    contentStyle={{ background: "#ffffff", border: "1px solid #334155", fontSize: 12, borderRadius: 6 }}
+                    labelStyle={{ color: "#0f172a" }}
                   />
                   <Legend wrapperStyle={{ fontSize: 11 }} />
                   <Bar dataKey="success" name="성공" stackId="a" fill="#22c55e" />
@@ -175,15 +175,15 @@ function TimeMonitorPage() {
           <section className="kpi-card">
             <div className="flex items-baseline justify-between">
               <div>
-                <h2 className="text-sm font-semibold text-white">퍼널 헬스</h2>
-                <p className="mt-0.5 text-[11px] text-slate-400">선택 시간대 기준</p>
+                <h2 className="text-sm font-semibold text-slate-900">퍼널 헬스</h2>
+                <p className="mt-0.5 text-[11px] text-slate-500">선택 시간대 기준</p>
               </div>
             </div>
-            <ul className="mt-3 divide-y divide-slate-800 -mx-1">
+            <ul className="mt-3 divide-y divide-slate-200 -mx-1">
               {funnelHealth.map(({ funnel, successRate, avgDelayMin, health }) => (
                 <li key={funnel.id} className="flex items-start justify-between gap-3 px-1 py-2.5">
                   <div className="min-w-0">
-                    <div className="truncate text-[13px] text-slate-100">{funnel.name}</div>
+                    <div className="truncate text-[13px] text-slate-900">{funnel.name}</div>
                     <div className="mt-0.5 text-[11px] text-slate-500 tabular-nums">
                       성공률 {fmtPct(successRate)} · 평균 지연 {avgDelayMin}분
                     </div>
@@ -192,7 +192,7 @@ function TimeMonitorPage() {
                 </li>
               ))}
             </ul>
-            <Link to="/funnels" className="mt-3 inline-flex items-center gap-1 text-xs text-indigo-300 hover:text-indigo-200">
+            <Link to="/funnels" className="mt-3 inline-flex items-center gap-1 text-xs text-indigo-600 hover:text-indigo-700">
               예상결과 퍼널 관제로 이동 →
             </Link>
           </section>
@@ -200,15 +200,15 @@ function TimeMonitorPage() {
 
         {/* 시간대별 상세 테이블 */}
         <section className="mt-5 kpi-card overflow-hidden p-0">
-          <div className="border-b border-slate-800 px-4 py-3">
-            <h2 className="text-sm font-semibold text-white">시간대별 상세</h2>
-            <p className="mt-0.5 text-[11px] text-slate-400">
+          <div className="border-b border-slate-200 px-4 py-3">
+            <h2 className="text-sm font-semibold text-slate-900">시간대별 상세</h2>
+            <p className="mt-0.5 text-[11px] text-slate-500">
               {range === "today" ? "오늘" : range === "30m" ? "최근 30분" : "최근 1시간"} 구간을 {bucket}분씩 쪼갠 {buckets.length}개 행 — 위 차트와 같은 데이터입니다. 행 클릭 시 메시지 상세가 열립니다.
             </p>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-900/40 text-[10px] uppercase text-slate-500">
+              <thead className="bg-slate-50 text-[10px] uppercase text-slate-500">
                 <tr>
                   <th className="px-4 py-2.5">시작 시각</th>
                   <th className="px-4 py-2.5 text-right">요청</th>
@@ -221,7 +221,7 @@ function TimeMonitorPage() {
                   <th className="px-4 py-2.5">상태</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800 text-slate-300">
+              <tbody className="divide-y divide-slate-200 text-slate-700">
                 {buckets.map((b, i) => {
                   const start = new Date(from.getTime() + i * bucket * 60 * 1000)
                   const end = new Date(start.getTime() + bucket * 60 * 1000)
@@ -232,18 +232,18 @@ function TimeMonitorPage() {
                         setDrawerWindow({ from: start, to: end, title: `메시지 상세 · ${b.startTime}` })
                       }
                       className={[
-                        "cursor-pointer hover:bg-slate-900/60",
-                        b.health === "error" ? "bg-rose-500/5" : "",
+                        "cursor-pointer hover:bg-slate-100",
+                        b.health === "error" ? "bg-rose-50" : "",
                       ].join(" ")}
                     >
                       <td className="px-4 py-2 tabular-nums">{b.startTime}</td>
                       <td className="px-4 py-2 text-right tabular-nums">{b.request}</td>
-                      <td className="px-4 py-2 text-right tabular-nums text-emerald-300">{b.success}</td>
-                      <td className={`px-4 py-2 text-right tabular-nums ${b.failure > 0 ? "text-rose-300" : "text-slate-500"}`}>{b.failure}</td>
-                      <td className={`px-4 py-2 text-right tabular-nums ${b.pending > 0 ? "text-amber-300" : "text-slate-500"}`}>{b.pending}</td>
-                      <td className={`px-4 py-2 text-right tabular-nums ${b.unsent > 0 ? "text-cyan-300" : "text-slate-500"}`}>{b.unsent}</td>
-                      <td className="px-4 py-2 text-slate-400">{b.topReason}</td>
-                      <td className={`px-4 py-2 text-right tabular-nums ${b.health === "ok" ? "text-emerald-300" : b.health === "warn" ? "text-amber-300" : "text-rose-300"}`}>{fmtPct(b.successRate)}</td>
+                      <td className="px-4 py-2 text-right tabular-nums text-emerald-700">{b.success}</td>
+                      <td className={`px-4 py-2 text-right tabular-nums ${b.failure > 0 ? "text-rose-700" : "text-slate-500"}`}>{b.failure}</td>
+                      <td className={`px-4 py-2 text-right tabular-nums ${b.pending > 0 ? "text-amber-700" : "text-slate-500"}`}>{b.pending}</td>
+                      <td className={`px-4 py-2 text-right tabular-nums ${b.unsent > 0 ? "text-cyan-700" : "text-slate-500"}`}>{b.unsent}</td>
+                      <td className="px-4 py-2 text-slate-500">{b.topReason}</td>
+                      <td className={`px-4 py-2 text-right tabular-nums ${b.health === "ok" ? "text-emerald-700" : b.health === "warn" ? "text-amber-700" : "text-rose-700"}`}>{fmtPct(b.successRate)}</td>
                       <td className="px-4 py-2"><StatusBadge status={b.health} /></td>
                     </tr>
                   )
@@ -276,7 +276,7 @@ function Stat({
   hint: string
   tone: "muted" | "warn" | "danger"
 }) {
-  const cls = tone === "danger" ? "text-rose-300" : tone === "warn" ? "text-amber-300" : "text-slate-200"
+  const cls = tone === "danger" ? "text-rose-700" : tone === "warn" ? "text-amber-700" : "text-slate-800"
   return (
     <div>
       <div className="text-[11px] text-slate-500">{label}</div>

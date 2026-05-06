@@ -48,19 +48,19 @@ function AlertsPage() {
 
         <section className="kpi-card">
           <div className="flex items-baseline justify-between">
-            <h2 className="text-sm font-semibold text-white">임계값 정책</h2>
+            <h2 className="text-sm font-semibold text-slate-900">임계값 정책</h2>
             <span className="text-[11px] text-slate-500">Notion MVP 10절</span>
           </div>
-          <ul className="mt-3 grid grid-cols-1 gap-2 text-xs text-slate-300 md:grid-cols-3">
-            <li className="rounded-md border border-slate-800 bg-slate-900/40 p-3">
+          <ul className="mt-3 grid grid-cols-1 gap-2 text-xs text-slate-700 md:grid-cols-3">
+            <li className="rounded-md border border-slate-200 bg-slate-50 p-3">
               <div className="text-[11px] text-slate-500">배치 실행 주기</div>
               <div className="mt-0.5 text-base font-semibold tabular-nums">10분</div>
             </li>
-            <li className="rounded-md border border-slate-800 bg-slate-900/40 p-3">
+            <li className="rounded-md border border-slate-200 bg-slate-50 p-3">
               <div className="text-[11px] text-slate-500">실패율 임계</div>
-              <div className="mt-0.5 text-base font-semibold tabular-nums text-rose-300">≥ 10%</div>
+              <div className="mt-0.5 text-base font-semibold tabular-nums text-rose-700">≥ 10%</div>
             </li>
-            <li className="rounded-md border border-slate-800 bg-slate-900/40 p-3">
+            <li className="rounded-md border border-slate-200 bg-slate-50 p-3">
               <div className="text-[11px] text-slate-500">최소 발송량 (직전 10분)</div>
               <div className="mt-0.5 text-base font-semibold tabular-nums">≥ 100건</div>
             </li>
@@ -69,17 +69,17 @@ function AlertsPage() {
 
         <section className="kpi-card">
           <div className="flex items-baseline justify-between">
-            <h2 className="text-sm font-semibold text-white">최근 Slack 알림</h2>
+            <h2 className="text-sm font-semibold text-slate-900">최근 Slack 알림</h2>
             <span className="text-[11px] text-slate-500">최신 → 과거</span>
           </div>
-          <ul className="mt-3 divide-y divide-slate-800">
+          <ul className="mt-3 divide-y divide-slate-200">
             {alerts.map(a => (
               <li key={a.id} className="flex items-start justify-between gap-4 py-3">
                 <div className="min-w-0">
                   <div className="text-[11px] text-slate-500 tabular-nums">{a.windowStart.slice(11, 16)} ~ {a.windowEnd.slice(11, 16)}</div>
-                  <div className="mt-0.5 text-sm text-slate-100">{a.preview}</div>
+                  <div className="mt-0.5 text-sm text-slate-900">{a.preview}</div>
                   <div className="mt-1 text-[11px] text-slate-500">
-                    실패 {a.failureCount}/{a.requestCount} · 주요 코드 <span className="font-mono text-slate-300">{a.topStatusCode}</span> ({STATUS_CODES[a.topStatusCode].label})
+                    실패 {a.failureCount}/{a.requestCount} · 주요 코드 <span className="font-mono text-slate-700">{a.topStatusCode}</span> ({STATUS_CODES[a.topStatusCode].label})
                   </div>
                 </div>
                 <div className="shrink-0 text-right">
@@ -95,10 +95,10 @@ function AlertsPage() {
 
         <section className="kpi-card">
           <div className="flex items-baseline justify-between">
-            <h2 className="text-sm font-semibold text-white">장애 이벤트 타임라인</h2>
+            <h2 className="text-sm font-semibold text-slate-900">장애 이벤트 타임라인</h2>
             <span className="text-[11px] text-slate-500">최근 24시간</span>
           </div>
-          <div className="mt-4 relative h-2 rounded-full bg-slate-800">
+          <div className="mt-4 relative h-2 rounded-full bg-slate-200">
             {alerts.map(a => {
               const ago = (DEMO_NOW.getTime() - new Date(a.windowEnd).getTime()) / (24 * 60 * 60 * 1000)
               const left = (1 - ago) * 100
@@ -106,7 +106,7 @@ function AlertsPage() {
                 <div
                   key={a.id}
                   title={`${a.windowEnd.slice(11, 16)} · 실패율 ${a.failureRate.toFixed(1)}%`}
-                  className="absolute -top-1 h-4 w-4 -translate-x-1/2 rounded-full border-2 border-slate-950 bg-rose-500"
+                  className="absolute -top-1 h-4 w-4 -translate-x-1/2 rounded-full border-2 border-white bg-rose-500"
                   style={{ left: `${Math.max(2, Math.min(98, left))}%` }}
                 />
               )
@@ -122,10 +122,10 @@ function AlertsPage() {
 }
 
 function Health({ label, value, hint, Icon, tone = "muted" }: { label: string; value: string; hint?: string; Icon: typeof Clock; tone?: "ok" | "warn" | "error" | "muted" }) {
-  const cls = tone === "ok" ? "text-emerald-300" : tone === "warn" ? "text-amber-300" : tone === "error" ? "text-rose-300" : "text-slate-200"
+  const cls = tone === "ok" ? "text-emerald-700" : tone === "warn" ? "text-amber-700" : tone === "error" ? "text-rose-700" : "text-slate-800"
   return (
     <div className="kpi-card">
-      <div className="flex items-center justify-between text-[11px] text-slate-400"><span>{label}</span><Icon className={`h-4 w-4 ${cls}`} /></div>
+      <div className="flex items-center justify-between text-[11px] text-slate-500"><span>{label}</span><Icon className={`h-4 w-4 ${cls}`} /></div>
       <div className={`mt-1 text-xl font-semibold ${cls}`}>{value}</div>
       {hint && <div className="mt-0.5 text-[11px] text-slate-500">{hint}</div>}
     </div>

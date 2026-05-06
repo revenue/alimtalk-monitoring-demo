@@ -45,7 +45,7 @@ function FunnelsPage() {
       <>
         <PageHeader title={focused.name} subtitle={`퍼널 ID · ${focused.id} · 카테고리 ${focused.category} · 최근 1시간 기준`} />
         <div className="px-6 py-5">
-          <Link to="/funnels" className="text-xs text-indigo-300 hover:text-indigo-200">
+          <Link to="/funnels" className="text-xs text-indigo-600 hover:text-indigo-700">
             ← 퍼널 목록으로
           </Link>
           <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -55,19 +55,19 @@ function FunnelsPage() {
             <Mini label="성공률" value={`${k.successRate.toFixed(1)}%`} tone={k.successRate < 95 ? "error" : k.successRate < 98 ? "warn" : "ok"} />
           </div>
           <section className="mt-5 kpi-card">
-            <h3 className="text-sm font-semibold text-white">10분 버킷 시계열 (최근 1시간)</h3>
+            <h3 className="text-sm font-semibold text-slate-900">10분 버킷 시계열 (최근 1시간)</h3>
             <table className="mt-3 w-full text-left text-xs">
               <thead className="text-[10px] uppercase text-slate-500">
                 <tr><th className="py-2">시작</th><th className="text-right">요청</th><th className="text-right">성공</th><th className="text-right">실패</th><th className="text-right">대기</th><th className="text-right">성공률</th><th>상태</th></tr>
               </thead>
-              <tbody className="divide-y divide-slate-800 text-slate-300">
+              <tbody className="divide-y divide-slate-200 text-slate-700">
                 {buckets.map(b => (
                   <tr key={b.startTime}>
                     <td className="py-2 tabular-nums">{b.startTime}</td>
                     <td className="text-right tabular-nums">{b.request}</td>
-                    <td className="text-right tabular-nums text-emerald-300">{b.success}</td>
-                    <td className="text-right tabular-nums text-rose-300">{b.failure}</td>
-                    <td className="text-right tabular-nums text-amber-300">{b.pending}</td>
+                    <td className="text-right tabular-nums text-emerald-700">{b.success}</td>
+                    <td className="text-right tabular-nums text-rose-700">{b.failure}</td>
+                    <td className="text-right tabular-nums text-amber-700">{b.pending}</td>
                     <td className="text-right tabular-nums">{fmtPct(b.successRate)}</td>
                     <td><StatusBadge status={b.health} /></td>
                   </tr>
@@ -104,19 +104,19 @@ function FunnelsPage() {
             <button
               key={funnel.id}
               onClick={() => navigate({ to: "/funnels", search: { id: funnel.id } })}
-              className="kpi-card text-left hover:border-slate-600 hover:bg-slate-900/60"
+              className="kpi-card text-left hover:border-slate-400 hover:bg-slate-100"
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <div className="text-[11px] uppercase tracking-wide text-slate-500">{funnel.category}</div>
-                  <div className="mt-0.5 text-sm font-semibold text-white">{funnel.name}</div>
+                  <div className="mt-0.5 text-sm font-semibold text-slate-900">{funnel.name}</div>
                 </div>
                 <StatusBadge status={health.health} />
               </div>
               <div className="mt-3 grid grid-cols-3 gap-2 text-xs">
-                <div><div className="text-slate-500">요청</div><div className="tabular-nums text-slate-100">{k.request}</div></div>
-                <div><div className="text-slate-500">성공률</div><div className={`tabular-nums ${health.health === "ok" ? "text-emerald-300" : health.health === "warn" ? "text-amber-300" : "text-rose-300"}`}>{fmtPct(k.successRate)}</div></div>
-                <div><div className="text-slate-500">평균 지연</div><div className="tabular-nums text-slate-100">{k.avgDelayMin}분</div></div>
+                <div><div className="text-slate-500">요청</div><div className="tabular-nums text-slate-900">{k.request}</div></div>
+                <div><div className="text-slate-500">성공률</div><div className={`tabular-nums ${health.health === "ok" ? "text-emerald-700" : health.health === "warn" ? "text-amber-700" : "text-rose-700"}`}>{fmtPct(k.successRate)}</div></div>
+                <div><div className="text-slate-500">평균 지연</div><div className="tabular-nums text-slate-900">{k.avgDelayMin}분</div></div>
               </div>
               <div className="mt-3 h-12">
                 <ResponsiveContainer width="100%" height="100%">
@@ -137,7 +137,7 @@ function FunnelsPage() {
 }
 
 function Mini({ label, value, tone = "muted" }: { label: string; value: string | number; tone?: "ok" | "warn" | "error" | "muted" }) {
-  const cls = tone === "ok" ? "text-emerald-300" : tone === "warn" ? "text-amber-300" : tone === "error" ? "text-rose-300" : "text-slate-100"
+  const cls = tone === "ok" ? "text-emerald-700" : tone === "warn" ? "text-amber-700" : tone === "error" ? "text-rose-700" : "text-slate-900"
   return (
     <div className="kpi-card">
       <div className="text-[11px] text-slate-500">{label}</div>

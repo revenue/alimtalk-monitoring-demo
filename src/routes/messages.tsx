@@ -51,10 +51,10 @@ function MessagesPage() {
         {tab === "messages" && (
           <>
             <div className="mb-3 grid grid-cols-2 gap-2 md:grid-cols-5 text-xs">
-              <input className="rounded-md border border-slate-700 bg-slate-900 px-2 py-1.5" placeholder="messageId / groupId / template" value={idQ} onChange={e => setIdQ(e.target.value)} />
-              <input className="rounded-md border border-slate-700 bg-slate-900 px-2 py-1.5" placeholder="statusCode (예: 4000)" value={code} onChange={e => setCode(e.target.value)} />
-              <input className="rounded-md border border-slate-700 bg-slate-900 px-2 py-1.5" placeholder="수신번호 끝 4자리" value={phone} onChange={e => setPhone(e.target.value)} />
-              <select className="rounded-md border border-slate-700 bg-slate-900 px-2 py-1.5" value={statusKind} onChange={e => setStatusKind(e.target.value as "" | StatusKind)}>
+              <input className="rounded-md border border-slate-300 bg-white px-2 py-1.5" placeholder="messageId / groupId / template" value={idQ} onChange={e => setIdQ(e.target.value)} />
+              <input className="rounded-md border border-slate-300 bg-white px-2 py-1.5" placeholder="statusCode (예: 4000)" value={code} onChange={e => setCode(e.target.value)} />
+              <input className="rounded-md border border-slate-300 bg-white px-2 py-1.5" placeholder="수신번호 끝 4자리" value={phone} onChange={e => setPhone(e.target.value)} />
+              <select className="rounded-md border border-slate-300 bg-white px-2 py-1.5" value={statusKind} onChange={e => setStatusKind(e.target.value as "" | StatusKind)}>
                 <option value="">전체 상태</option>
                 <option value="success">성공</option>
                 <option value="failure">실패</option>
@@ -68,7 +68,7 @@ function MessagesPage() {
             <section className="kpi-card overflow-hidden p-0">
               <div className="max-h-[60vh] overflow-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="sticky top-0 bg-slate-900/95 text-[10px] uppercase text-slate-500">
+                  <thead className="sticky top-0 bg-white text-[10px] uppercase text-slate-500">
                     <tr>
                       <th className="px-3 py-2">messageId</th>
                       <th className="px-3 py-2">groupId</th>
@@ -81,27 +81,27 @@ function MessagesPage() {
                       <th className="px-3 py-2">출처</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-800 text-slate-300">
+                  <tbody className="divide-y divide-slate-200 text-slate-700">
                     {rows.length === 0 && (
                       <tr><td className="px-3 py-6 text-center text-slate-500" colSpan={9}>조건과 일치하는 메시지가 없습니다.</td></tr>
                     )}
                     {rows.slice(0, 200).map(m => (
-                      <tr key={m.messageId} className="hover:bg-slate-900/60">
-                        <td className="px-3 py-2 font-mono text-slate-200">{m.messageId}</td>
-                        <td className="px-3 py-2 font-mono text-slate-400">{m.groupId}</td>
-                        <td className="px-3 py-2 text-slate-400">{m.templateCode}</td>
+                      <tr key={m.messageId} className="hover:bg-slate-100">
+                        <td className="px-3 py-2 font-mono text-slate-800">{m.messageId}</td>
+                        <td className="px-3 py-2 font-mono text-slate-500">{m.groupId}</td>
+                        <td className="px-3 py-2 text-slate-500">{m.templateCode}</td>
                         <td className="px-3 py-2 tabular-nums">{m.phoneNumber}</td>
-                        <td className={`px-3 py-2 font-mono ${m.status === "success" ? "text-emerald-300" : m.status === "failure" ? "text-rose-300" : "text-amber-300"}`}>{m.statusCode}</td>
+                        <td className={`px-3 py-2 font-mono ${m.status === "success" ? "text-emerald-700" : m.status === "failure" ? "text-rose-700" : "text-amber-700"}`}>{m.statusCode}</td>
                         <td className="px-3 py-2">{m.reason}</td>
-                        <td className="px-3 py-2 tabular-nums text-slate-400">{m.dateCreated.slice(11)}</td>
-                        <td className="px-3 py-2 tabular-nums text-slate-400">{m.dateReceived.slice(11)}</td>
+                        <td className="px-3 py-2 tabular-nums text-slate-500">{m.dateCreated.slice(11)}</td>
+                        <td className="px-3 py-2 tabular-nums text-slate-500">{m.dateReceived.slice(11)}</td>
                         <td className="px-3 py-2 text-[11px] text-slate-500">{m.source}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
-              {rows.length > 200 && <div className="border-t border-slate-800 px-3 py-2 text-[11px] text-slate-500">{rows.length - 200}개의 행이 더 있습니다 — 필터를 좁혀주세요.</div>}
+              {rows.length > 200 && <div className="border-t border-slate-200 px-3 py-2 text-[11px] text-slate-500">{rows.length - 200}개의 행이 더 있습니다 — 필터를 좁혀주세요.</div>}
             </section>
           </>
         )}
@@ -110,15 +110,15 @@ function MessagesPage() {
           <section className="grid grid-cols-1 gap-3 md:grid-cols-2">
             {alerts.map(a => (
               <article key={a.id} className="kpi-card">
-                <div className="flex items-center justify-between text-[11px] text-slate-400">
+                <div className="flex items-center justify-between text-[11px] text-slate-500">
                   <span className="tabular-nums">{a.windowStart.slice(11, 16)} ~ {a.windowEnd.slice(11, 16)}</span>
                   {a.sentResult === "ok" ? <span className="badge badge-ok">전송</span> : <span className="badge badge-error">실패</span>}
                 </div>
-                <div className="mt-1.5 text-sm font-medium text-slate-100">{a.preview}</div>
+                <div className="mt-1.5 text-sm font-medium text-slate-900">{a.preview}</div>
                 <div className="mt-2 grid grid-cols-3 gap-2 text-xs">
-                  <div><div className="text-slate-500">실패율</div><div className="text-rose-300 tabular-nums">{a.failureRate.toFixed(1)}%</div></div>
+                  <div><div className="text-slate-500">실패율</div><div className="text-rose-700 tabular-nums">{a.failureRate.toFixed(1)}%</div></div>
                   <div><div className="text-slate-500">실패</div><div className="tabular-nums">{a.failureCount}/{a.requestCount}</div></div>
-                  <div><div className="text-slate-500">주요 코드</div><div className="font-mono text-slate-200">{a.topStatusCode}</div></div>
+                  <div><div className="text-slate-500">주요 코드</div><div className="font-mono text-slate-800">{a.topStatusCode}</div></div>
                 </div>
                 <div className="mt-2 text-[11px] text-slate-500">{STATUS_CODES[a.topStatusCode].label}</div>
               </article>

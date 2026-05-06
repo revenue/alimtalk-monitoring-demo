@@ -274,6 +274,95 @@ export function getRecentSlackAlerts(): SlackAlertLog[] {
   return out
 }
 
+export interface GroupSummary {
+  groupId: string
+  templateCode: string
+  funnelId: string
+  funnelName: string
+  firstAt: string
+  lastAt: string
+  count: number
+  success: number
+  failure: number
+  pending: number
+  successRate: number
+  health: FunnelHealth
+  topReason: string
+}
+
+export function generateGroups(opts: { from: Date; to: Date; count: number }): GroupSummary[] {
+  const messages = generateMessages({ from: opts.from, to: opts.to, count: opts.count * 12 })
+  const map = new Map<string, Message[]>()
+  for (const m of messages) {
+    const arr = map.get(m.groupId) ?? []
+    arr.push(m)
+    map.set(m.groupId, arr)
+  }
+  const out: GroupSummary[] = []
+  for (const [groupId, arr] of map) {
+    const success = arr.filter(m => m.status === "success").length
+    const failure = arr.filter(m => m.status === "failure").length
+    const pending = arr.filter(m => m.status === "pending").length
+    const sorted = [...arr].sort((a, b) => (a.dateCreated < b.dateCreated ? -1 : 1))
+    const successRate = arr.length === 0 ? 0 : (success / arr.length) * 100
+    const health: FunnelHealth = successRate < 95 ? "error" : successRate < 98 ? "warn" : "ok"
+    const failureMsgs = arr.filter(m => m.status === "failure")
+    const topReason = failureMsgs.length === 0 ? "—" : failureMsgs[0].reason
+    const funnel = FUNNELS.find(f => f.id === arr[0].funnelId)!
+    out.push({
+      groupId,
+      templateCode: arr[0].templateCode,
+      funnelId: funnel.id,
+      funnelName: funnel.name,
+      firstAt: sorted[0].dateCreated,
+      lastAt: sorted[sorted.length - 1].dateCreated,
+      count: arr.length,
+      success,
+      failure,
+      pending,
+      successRate,
+      health,
+      topReason,
+    })
+  }
+  return out.sort((a, b) => (a.lastAt < b.lastAt ? 1 : -1))
+}
+
+export function getFailureAnalysis(opts: { from: Date; to: Date; count: number }) {
+  const messages = generateMessages({ from: opts.from, to: opts.to, count: opts.count })
+  const failed = messages.filter(m => m.status === "failure")
+  const total = messages.length
+
+  const byCode = new Map<string, number>()
+  for (const m of failed) byCode.set(m.statusCode, (byCode.get(m.statusCode) ?? 0) + 1)
+  const byCodeArr = [...byCode.entries()]
+    .map(([code, count]) => ({ code, count, label: STATUS_CODES[code]?.label ?? code, share: failed.length === 0 ? 0 : (count / failed.length) * 100 }))
+    .sort((a, b) => b.count - a.count)
+
+  const byTemplate = new Map<string, { code: string; total: number; failed: number }>()
+  for (const m of messages) {
+    const e = byTemplate.get(m.templateCode) ?? { code: m.templateCode, total: 0, failed: 0 }
+    e.total++
+    if (m.status === "failure") e.failed++
+    byTemplate.set(m.templateCode, e)
+  }
+  const byTemplateArr = [...byTemplate.values()]
+    .map(t => {
+      const funnel = FUNNELS.find(f => f.templateCode === t.code)
+      return {
+        ...t,
+        funnelName: funnel?.name ?? t.code,
+        rate: t.total === 0 ? 0 : (t.failed / t.total) * 100,
+      }
+    })
+    .sort((a, b) => b.failed - a.failed)
+
+  const buckets = generateBuckets({ from: opts.from, to: opts.to, bucketMinutes: 30 })
+  const trend = buckets.map(b => ({ time: b.startTime, failure: b.failure, request: b.request, rate: b.request === 0 ? 0 : (b.failure / b.request) * 100 }))
+
+  return { totalMessages: total, totalFailed: failed.length, byCode: byCodeArr, byTemplate: byTemplateArr, trend }
+}
+
 export function fmtNumber(n: number) {
   return n.toLocaleString("ko-KR")
 }
